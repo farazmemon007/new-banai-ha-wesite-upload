@@ -34,7 +34,7 @@ class Notification extends Model
     // Relationships
     public function booking()
     {
-        return $this->belongsTo(Productbooking::class, 'booking_id');
+        return $this->belongsTo(ProductBooking::class, 'booking_id');
     }
 
     public function sale()

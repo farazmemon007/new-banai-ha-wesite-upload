@@ -6,10 +6,12 @@ use App\Models\ProductBookingItem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class Productbooking extends Model
+class ProductBooking extends Model
 {
     use HasFactory;
-    
+
+    protected $table = 'productbookings';
+
     protected $fillable = [
         'invoice_no',
         'manual_invoice',

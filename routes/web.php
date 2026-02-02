@@ -126,6 +126,8 @@ Route::get('/search_products', [ProductController::class, 'searchProducts'])
 
     Route::get('/search-part-name', [ProductController::class, 'searchPartName'])->name('search-part-name');
 
+    Route::get('/check-product-name', [ProductController::class, 'checkProductName'])->name('check-product-name');
+
     Route::prefix('discount')->middleware('permission:product.discount.view')->group(function () {
         Route::get('/', [DiscountController::class, 'index'])->name('discount.index');
         Route::get('/create', [DiscountController::class, 'create'])->middleware('permission:product.discount.create')->name('discount.create');

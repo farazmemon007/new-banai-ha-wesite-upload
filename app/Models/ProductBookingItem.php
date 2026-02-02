@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Models\Productbooking;
+use App\Models\ProductBooking;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -29,7 +29,7 @@ class ProductBookingItem extends Model
     // Relation to Sale
     public function booking()
     {
-        return $this->belongsTo(Productbooking::class);
+        return $this->belongsTo(ProductBooking::class);
     }
 
     // Relation to Warehouse (agar model hai)

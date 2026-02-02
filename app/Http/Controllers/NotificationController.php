@@ -18,9 +18,15 @@ class NotificationController extends Controller
         try {
             $notifications = Notification::where('status', 'pending')
                 ->whereDate('notification_date', '<=', Carbon::today())
+                ->orWhere(function ($query) {
+                    // Also include notifications created today
+                    $query->where('status', 'pending')
+                          ->whereDate('created_at', '=', Carbon::today());
+                })
                 ->with(['booking', 'customer', 'product', 'warehouse'])
                 ->orderBy('notification_date', 'asc')
-                ->get();
+                ->get()
+                ->unique('id'); // Remove duplicates if any
 
             return response()->json([
                 'success' => true,
@@ -130,9 +136,16 @@ class NotificationController extends Controller
     public function getCount()
     {
         try {
-            $count = Notification::where('status', 'pending')
-                ->whereDate('notification_date', '<=', Carbon::today())
-                ->count();
+            $count = Notification::where(function ($query) {
+                $query->where('status', 'pending')
+                      ->whereDate('notification_date', '<=', Carbon::today());
+            })
+            ->orWhere(function ($query) {
+                // Also count notifications created today
+                $query->where('status', 'pending')
+                      ->whereDate('created_at', '=', Carbon::today());
+            })
+            ->count();
 
             return response()->json([
                 'success' => true,

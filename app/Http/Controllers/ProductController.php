@@ -40,7 +40,7 @@ class ProductController extends Controller
         return response()->json([
             'retail_price' => $product?->price ?? 0
         ]);
-        
+
     }
 
     public function productget()
@@ -246,7 +246,7 @@ public function searchProductsForSalebypagination(Request $request)
                 $stock = DB::table('v_stock_onhand')
                     ->where('product_id', $product->id)
                     ->first();
-                
+
                 $product->onhand_qty = $stock->onhand_qty ?? 0;
                 return $product;
             });
@@ -325,6 +325,19 @@ public function searchProductsForSalebypagination(Request $request)
 
         DB::transaction(function () use ($request, $userId, $nextCode, $imagePath) {
 
+            // Handle packing type logic
+            $packingType = $request->packing_type;
+            $packQty = 0;
+            $piecePerPack = 0;
+            $loosePiece = 0;
+
+            // If Customize: use provided values, if Standard: use defaults (0)
+            if ($packingType === 'Customize') {
+                $packQty = (float) ($request->packing_qty ?? 0);
+                $piecePerPack = (float) ($request->piece_per_pack ?? 0);
+                $loosePiece = (float) ($request->loose_piece ?? 0);
+            }
+
             // Create product
             $product = Product::create([
                 'creater_id'      => $userId,
@@ -340,10 +353,10 @@ public function searchProductsForSalebypagination(Request $request)
                 'alert_quantity'  => $request->alert_quantity,
                 'model'  => $request->model,
                 'hs_code'  => $request->hs_code,
-                'pack_type'       =>  $request->packing_type,
-                'pack_qty'       =>  $request->packing_qty,
-                'piece_per_pack'   =>  $request->piece_per_pack,
-                'loose_piece'   =>  $request->loose_piece,
+                'pack_type'       =>  $packingType,
+                'pack_qty'       =>  $packQty,
+                'piece_per_pack'   =>  $piecePerPack,
+                'loose_piece'   =>  $loosePiece,
                 'image'           => $imagePath,
                 'color'           => $request->color ? json_encode($request->color) : null,
                 'is_part'         => $request->has('is_part') ? 1 : 0,
@@ -545,5 +558,30 @@ public function searchProductsForSalebypagination(Request $request)
     {
         $product = Product::findOrFail($id);
         return view('admin_panel.product.barcode', compact('product'));
+    }
+
+    // ===== Check for duplicate product name and model =====
+    public function checkProductName(Request $request)
+    {
+        $productName = $request->query('name');
+        $productModel = $request->query('model');
+
+        if (!$productName && !$productModel) {
+            return response()->json(['exists' => false]);
+        }
+
+        $exists = false;
+
+        // Check for duplicate name
+        if ($productName) {
+            $exists = Product::where('item_name', $productName)->exists();
+        }
+
+        // Check for duplicate model
+        if (!$exists && $productModel) {
+            $exists = Product::where('model', $productModel)->exists();
+        }
+
+        return response()->json(['exists' => $exists]);
     }
 }

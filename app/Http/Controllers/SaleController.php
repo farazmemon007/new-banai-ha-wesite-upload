@@ -6,7 +6,7 @@ use App\Models\Account;
 use App\Models\Customer;
 use App\Models\CustomerLedger;
 use App\Models\Product;
-use App\Models\Productbooking;
+use App\Models\ProductBooking;
 use App\Models\ProductBookingItem;
 use App\Models\ReceiptsVoucher;
 use App\Models\Sale;
@@ -42,7 +42,7 @@ class SaleController extends Controller
                     abort(422, 'Booking ID required');
                 }
 
-                $booking = Productbooking::with('items')
+                $booking = ProductBooking::with('items')
                     ->lockForUpdate()
                     ->findOrFail($request->booking_id);
 
@@ -118,7 +118,7 @@ class SaleController extends Controller
                     'previous_balance'  => $booking->previous_balance,
                     'total_balance'     => $booking->total_balance,
                     'total_net'         => $booking->sub_total2 ?? 0,
-                    
+
                 ]);
 
                 /* ================= CUSTOMER LEDGER (ONCE) ================= */
@@ -505,10 +505,11 @@ class SaleController extends Controller
                     'status'    => 'sale',
                 ]);
 
-                /* ================= CREATE NOTIFICATION IF NOTIFY_ME IS SET ================= */
+                /* ================= CREATE NOTIFICATION IF NOTIFY_ME IS SET OR BALANCE IS NEGATIVE ================= */
+                // Case 1: Create notification based on notify_me days
                 if ($booking->notify_me !== null && $booking->notify_me !== '') {
                     $notificationDate = Carbon::today()->addDays($booking->notify_me);
-                    
+
                     Notification::create([
                         'booking_id' => $booking->id,
                         'sale_id' => $sale->id,
@@ -525,6 +526,27 @@ class SaleController extends Controller
                         'booking_id' => $booking->id,
                         'notification_date' => $notificationDate,
                         'days' => $booking->notify_me,
+                        'customer_id' => $booking->customer_id,
+                    ]);
+                }
+
+                // Case 2: Create notification if balance is negative (customer owes money)
+                if ($sale->total_net < 0) {
+                    Notification::create([
+                        'booking_id' => $booking->id,
+                        'sale_id' => $sale->id,
+                        'customer_id' => $booking->customer_id,
+                        'type' => 'negative_balance',
+                        'title' => 'Negative Balance Alert - ' . $booking->invoice_no,
+                        'description' => 'Customer balance is negative: ' . abs($sale->total_net) . ' (Invoice: ' . $booking->invoice_no . ')',
+                        'notification_date' => Carbon::today(),
+                        'status' => 'pending',
+                        'created_by' => auth()->id(),
+                    ]);
+
+                    Log::info('Created negative balance notification', [
+                        'booking_id' => $booking->id,
+                        'balance' => $sale->total_net,
                         'customer_id' => $booking->customer_id,
                     ]);
                 }
@@ -561,15 +583,15 @@ class SaleController extends Controller
             /* ================= UPDATE / CREATE BOOKING ================= */
             if ($request->filled('booking_id')) {
 
-                $booking = Productbooking::findOrFail($request->booking_id);
+                $booking = ProductBooking::findOrFail($request->booking_id);
 
                 ProductBookingItem::where('booking_id', $booking->id)->delete();
                 ReceiptsVoucher::where('reference_no', $booking->invoice_no)->delete();
             } else {
 
-                $booking = new Productbooking();
+                $booking = new ProductBooking();
                 $booking->invoice_no = 'INVSLE-' . str_pad(
-                    (Productbooking::max('id') ?? 0) + 1,
+                    (ProductBooking::max('id') ?? 0) + 1,
                     4,
                     '0',
                     STR_PAD_LEFT
@@ -818,7 +840,7 @@ class SaleController extends Controller
                 }
             }
 
-            $booking = Productbooking::create([
+            $booking = ProductBooking::create([
                 'invoice_no' => $request->Invoice_no,
                 'manual_invoice' => $request->Invoice_main,
                 'customer_id' => $customerId,
@@ -1241,7 +1263,7 @@ class SaleController extends Controller
         //     'bookingItems'     => $items,
         //     'accounts'         => $accounts,
         // ]);
-        
+
 
         // ================= VIEW =================
         return view('admin_panel.sale.booking_edit222', [
@@ -1784,15 +1806,15 @@ class SaleController extends Controller
         return view('admin_panel.sale.prints.dc', compact('sale'));
     }
 
-    public function bookingPrint(Productbooking $booking)
+    public function bookingPrint(ProductBooking $booking)
     {
         return view('admin_panel.sale.booking.prints.print', compact('booking'));
     }
-    public function bookingPrint2(Productbooking $booking)
+    public function bookingPrint2(ProductBooking $booking)
     {
         return view('admin_panel.sale.booking.prints.print2', compact('booking'));
     }
-    public function bookingDc(Productbooking $booking)
+    public function bookingDc(ProductBooking $booking)
     {
         /* ================= CUSTOMER ================= */
         $customer = Customer::find($booking->customer_id);

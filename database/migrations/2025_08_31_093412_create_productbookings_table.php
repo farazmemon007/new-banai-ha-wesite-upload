@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-   Schema::create('productbookings', function (Blueprint $table) {
+        Schema::create('productbookings', function (Blueprint $table) {
             $table->id();
             $table->string('invoice_no')->unique();
             $table->string('manual_invoice')->nullable();

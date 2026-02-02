@@ -20,8 +20,11 @@ class DatabaseSeeder extends Seeder
             \Database\Seeders\PermissionSeeder::class,
             CategorySeeder::class,
             ProductSeeder::class,
-
+            CustomerSeeder::class,
+            AccountSeeder::class,
             WarehouseSeeder::class,
+            WarehouseProductSeeder::class,
+            StockSeeder::class,
         ]);
 
         // Create or get users
